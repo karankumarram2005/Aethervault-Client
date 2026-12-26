@@ -243,14 +243,6 @@ function VaultSidebar({
           </button>
         )}
       </div>
-
-      <div className="px-2 py-2 rounded-xl bg-slate-900/50 border border-slate-800/70 text-[11px] text-slate-500 font-mono-tech flex items-center justify-between">
-        <span>VAULT STATUS</span>
-        <span className="text-emerald-400 flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          ONLINE
-        </span>
-      </div>
     </div>
   );
 
