@@ -1,6 +1,11 @@
 import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { FaCloudUploadAlt, FaTimes, FaFilePdf } from "react-icons/fa";
+import {
+  FaCloudUploadAlt,
+  FaTimes,
+  FaFilePdf,
+  FaTrashAlt,
+} from "react-icons/fa";
 import { HiSparkles } from "react-icons/hi2";
 import VaultSidebar from "./components/VaultSidebar";
 import DirectoryHeader from "./components/DirectoryHeader";
@@ -15,6 +20,7 @@ import {
   getDirectoryItems,
   createDirectory,
   deleteDirectory,
+  clearDirectory,
   renameDirectory,
 } from "./api/directoryApi";
 
@@ -62,9 +68,10 @@ function DirectoryView() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
 
+  const [authChecked, setAuthChecked] = useState(false);
   const [userInfo, setUserInfo] = useState({
     loggedIn: false,
-    name: "Guest User",
+    name: "",
     email: "",
     picture: "",
     role: "User",
@@ -108,15 +115,23 @@ function DirectoryView() {
   }, []);
 
   const loadDirectory = useCallback(async () => {
+    if (!BASE_URL) {
+      navigate("/login", { replace: true });
+      return;
+    }
     try {
       setErrorMessage("");
       const data = await getDirectoryItems(dirId);
+      if (!data || typeof data !== "object" || !Array.isArray(data.files)) {
+        navigate("/login", { replace: true });
+        return;
+      }
       setDirectoryName(dirId ? data.name : "My Vault");
       setBreadcrumbs(data.breadcrumbs || []);
       setDirectoriesList([...(data.directories || [])].reverse());
       setFilesList([...(data.files || [])].reverse());
     } catch (err) {
-      if (err.response?.status === 401) navigate("/login");
+      if (err.response?.status === 401) navigate("/login", { replace: true });
       else setErrorMessage(extractApiError(err, "Unable to load folder."));
     }
   }, [dirId, navigate]);
@@ -127,9 +142,19 @@ function DirectoryView() {
   }, [loadDirectory]);
 
   useEffect(() => {
+    let active = true;
     async function loadUser() {
+      if (!BASE_URL) {
+        navigate("/login", { replace: true });
+        return;
+      }
       try {
         const data = await fetchUser();
+        if (!active) return;
+        if (!data || typeof data !== "object" || !data.email) {
+          navigate("/login", { replace: true });
+          return;
+        }
         setUserInfo({
           loggedIn: true,
           name: data.name,
@@ -137,18 +162,17 @@ function DirectoryView() {
           picture: data.picture || "",
           role: data.role || "User",
         });
+        setAuthChecked(true);
       } catch {
-        setUserInfo({
-          loggedIn: false,
-          name: "Guest User",
-          email: "",
-          picture: "",
-          role: "User",
-        });
+        if (!active) return;
+        navigate("/login", { replace: true });
       }
     }
     loadUser();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   // Keyboard shortcuts matching + New menu (Alt+C then F / U / I)
   useEffect(() => {
@@ -422,7 +446,9 @@ function DirectoryView() {
 
   async function confirmDelete(item) {
     try {
-      if (item.isDirectory) {
+      if (item.isClearAll) {
+        await clearDirectory(dirId);
+      } else if (item.isDirectory) {
         await deleteDirectory(item.id);
       } else {
         await deleteFile(item.id);
@@ -571,6 +597,17 @@ function DirectoryView() {
     if (droppedFiles.length) startUploadingFiles(droppedFiles);
   }
 
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen vault-aurora vault-grid-pattern flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-slate-400 text-sm">
+          <div className="w-8 h-8 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin" />
+          <span>Verifying Vault Session...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <DirectoryContext.Provider
       value={{
@@ -704,9 +741,26 @@ function DirectoryView() {
                     </>
                   )}
                 </div>
-                <span className="text-slate-500 hidden sm:inline">
-                  Tip: Drag & drop multiple files anywhere to upload
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-slate-500 hidden sm:inline">
+                    Tip: Drag & drop multiple files anywhere to upload
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteItem({
+                        isClearAll: true,
+                        name: directoryName,
+                        totalCount: counts.all,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                    title="Delete all files and folders in this view"
+                  >
+                    <FaTrashAlt className="text-[10px]" />
+                    <span>Delete All</span>
+                  </button>
+                </div>
               </div>
             )}
 

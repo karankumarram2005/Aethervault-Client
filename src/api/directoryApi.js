@@ -24,6 +24,11 @@ export const deleteDirectory = async (id) => {
   return data;
 };
 
+export const clearDirectory = async (dirId = "") => {
+  const { data } = await axiosWithCreds.delete(`/directory/clear/${dirId}`);
+  return data;
+};
+
 export const renameDirectory = async (id, newDirName) => {
   const { data } = await axiosWithCreds.patch(`/directory/${id}`, {
     newDirName,

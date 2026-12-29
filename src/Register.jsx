@@ -1,18 +1,48 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { GoogleLogin, useGoogleOneTapLogin } from "@react-oauth/google";
-import { FaUser, FaEnvelope, FaLock, FaCheckCircle } from "react-icons/fa";
+import {
+  FaUser,
+  FaEnvelope,
+  FaLock,
+  FaCheckCircle,
+  FaEye,
+  FaEyeSlash,
+} from "react-icons/fa";
 import AuthShell from "./components/AuthShell";
 import { loginWithGoogle, sendOtp, verifyOtp } from "./api/authApi";
 import { registerUser } from "./api/userApi";
 import { extractApiError } from "./utils/formatters";
 
+const HAS_GOOGLE_CLIENT_ID = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
+
+function GoogleAuthSection({ onSuccess, onError }) {
+  useGoogleOneTapLogin({
+    onSuccess,
+    onError: () => console.log("Google One Tap failed"),
+    cancel_on_tap_outside: false,
+  });
+
+  return (
+    <div className="flex justify-center">
+      <GoogleLogin
+        onSuccess={onSuccess}
+        onError={onError}
+        theme="filled_black"
+        text="continue_with"
+        shape="pill"
+      />
+    </div>
+  );
+}
+
 const Register = () => {
   const [formData, setFormData] = useState({
-    name: "Arjun Arya",
-    email: "arjun849@gmail.com",
-    password: "abcde",
+    name: "",
+    email: "",
+    password: "",
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const [otp, setOtp] = useState("");
@@ -25,20 +55,15 @@ const Register = () => {
 
   const navigate = useNavigate();
 
-  // Google One Tap — fires automatically on page load
-  useGoogleOneTapLogin({
-    onSuccess: async (credentialResponse) => {
-      try {
-        const data = await loginWithGoogle(credentialResponse.credential);
-        if (!data.error) navigate("/");
-      } catch (err) {
-        console.error("Google One Tap login failed:", err);
-        setServerError(extractApiError(err, "Google sign-in failed."));
-      }
-    },
-    onError: () => console.log("Google One Tap failed"),
-    cancel_on_tap_outside: false,
-  });
+  const handleGoogleSuccess = async (credentialResponse) => {
+    try {
+      const data = await loginWithGoogle(credentialResponse.credential);
+      if (!data.error) navigate("/");
+    } catch (err) {
+      console.error("Google login failed:", err);
+      setServerError(extractApiError(err, "Google sign-in failed."));
+    }
+  };
 
   useEffect(() => {
     if (countdown > 0) {
@@ -212,14 +237,22 @@ const Register = () => {
           <div className="relative">
             <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs" />
             <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               name="password"
               required
               placeholder="Minimum 4 characters"
               value={formData.password}
               onChange={handleChange}
-              className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/40"
+              className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/40"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 transition cursor-pointer p-1"
+            >
+              {showPassword ? <FaEyeSlash /> : <FaEye />}
+            </button>
           </div>
         </div>
 
@@ -259,22 +292,17 @@ const Register = () => {
         </span>
       </div>
 
-      <div className="flex justify-center">
-        <GoogleLogin
-          onSuccess={async (credentialResponse) => {
-            try {
-              const data = await loginWithGoogle(credentialResponse.credential);
-              if (!data.error) navigate("/");
-            } catch (err) {
-              setServerError(extractApiError(err, "Google sign-in failed."));
-            }
-          }}
+      {HAS_GOOGLE_CLIENT_ID ? (
+        <GoogleAuthSection
+          onSuccess={handleGoogleSuccess}
           onError={() => setServerError("Google sign-in failed.")}
-          theme="filled_black"
-          text="continue_with"
-          shape="pill"
         />
-      </div>
+      ) : (
+        <p className="text-center text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
+          Google Sign-In is unavailable: set VITE_GOOGLE_CLIENT_ID in environment
+          variables.
+        </p>
+      )}
     </AuthShell>
   );
 };

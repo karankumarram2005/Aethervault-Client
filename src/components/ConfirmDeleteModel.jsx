@@ -26,7 +26,9 @@ function ConfirmDeleteModal({ item, onConfirm, onCancel }) {
             <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
               <FaExclamationTriangle />
             </div>
-            <h2 className="text-base font-bold text-white">Confirm Deletion</h2>
+            <h2 className="text-base font-bold text-white">
+              {item.isClearAll ? "Delete All Items" : "Confirm Deletion"}
+            </h2>
           </div>
           <button
             onClick={onCancel}
@@ -37,10 +39,23 @@ function ConfirmDeleteModal({ item, onConfirm, onCancel }) {
         </div>
 
         <p className="text-sm text-slate-300 leading-relaxed mb-6">
-          Are you sure you want to permanently delete{" "}
-          <span className="font-semibold text-white">"{item.name}"</span>{" "}
-          {item.isDirectory ? "and all files inside it" : ""}? This action cannot
-          be undone.
+          {item.isClearAll ? (
+            <>
+              Are you sure you want to permanently delete{" "}
+              <span className="font-semibold text-white">
+                all {item.totalCount} item{item.totalCount === 1 ? "" : "s"}
+              </span>{" "}
+              inside <span className="font-semibold text-white">&quot;{item.name}&quot;</span>?
+              This action cannot be undone.
+            </>
+          ) : (
+            <>
+              Are you sure you want to permanently delete{" "}
+              <span className="font-semibold text-white">&quot;{item.name}&quot;</span>{" "}
+              {item.isDirectory ? "and all files inside it" : ""}? This action
+              cannot be undone.
+            </>
+          )}
         </p>
 
         <div className="flex justify-end gap-2.5">
@@ -54,7 +69,7 @@ function ConfirmDeleteModal({ item, onConfirm, onCancel }) {
             className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition cursor-pointer"
             onClick={() => onConfirm(item)}
           >
-            Yes, Delete
+            {item.isClearAll ? "Yes, Delete All" : "Yes, Delete"}
           </button>
         </div>
       </div>
