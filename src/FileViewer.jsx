@@ -11,7 +11,7 @@ import {
   FaShieldAlt,
 } from "react-icons/fa";
 import { HiSparkles } from "react-icons/hi2";
-import { axiosWithCreds } from "./api/axiosInstances";
+import { axiosWithCreds, BACKEND_BASE_URL as BASE_URL } from "./api/axiosInstances";
 import { getFileDetails } from "./api/fileApi";
 import PdfAssistantDrawer from "./components/PdfAssistantDrawer";
 import {
@@ -19,8 +19,6 @@ import {
   formatBytes,
   getFileCategory,
 } from "./utils/formatters";
-
-const BASE_URL = import.meta.env.VITE_BACKEND_BASE_URL;
 
 function FileViewer() {
   const { fileId } = useParams();

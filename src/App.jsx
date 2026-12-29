@@ -5,6 +5,7 @@ import "./App.css";
 import Login from "./Login";
 import UsersPage from "./UsersPage";
 import FileViewer from "./FileViewer";
+import LegalPage from "./LegalPage";
 
 const router = createBrowserRouter([
   {
@@ -30,6 +31,14 @@ const router = createBrowserRouter([
   {
     path: "/view/:fileId",
     element: <FileViewer />,
+  },
+  {
+    path: "/privacy",
+    element: <LegalPage mode="privacy" />,
+  },
+  {
+    path: "/terms",
+    element: <LegalPage mode="terms" />,
   },
 ]);
 

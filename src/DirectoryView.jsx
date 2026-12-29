@@ -25,6 +25,7 @@ import {
 } from "./api/directoryApi";
 
 import { deleteFile, renameFile } from "./api/fileApi";
+import { BACKEND_BASE_URL as BASE_URL } from "./api/axiosInstances";
 import { fetchUser, logoutUser, logoutAllSessions } from "./api/userApi";
 import DetailsPopup from "./components/DetailsPopup";
 import ConfirmDeleteModal from "./components/ConfirmDeleteModel";
@@ -34,7 +35,6 @@ import {
   getFileCategory,
 } from "./utils/formatters";
 
-const BASE_URL = import.meta.env.VITE_BACKEND_BASE_URL;
 const VIEW_MODE_STORAGE_KEY = "aethervault_view_mode";
 const MAX_CONCURRENT_UPLOADS = 4;
 
